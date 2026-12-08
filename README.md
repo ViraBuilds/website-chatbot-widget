@@ -135,3 +135,5 @@ If this saved you a monthly subscription, a small tip helps keep it free. Sent o
 ## License
 
 MIT — see [LICENSE](LICENSE). Copyright ViraBuilds 2026.
+
+![Live demo of website-chatbot-widget](https://api.microlink.io?url=https%3A%2F%2Fvirabuilds.github.io%2Fwebsite-chatbot-widget%2F&screenshot=true&meta=false&embed=screenshot.url)
