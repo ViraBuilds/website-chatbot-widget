@@ -600,11 +600,11 @@
       e.preventDefault();
       var text = state.els.input.value;
       state.els.input.value = '';
-      send(text);
+      queue(text);
     });
     state.els.chips.addEventListener('click', function (e) {
       var btn = e.target && e.target.closest ? e.target.closest('.wcb-chip') : null;
-      if (btn && btn.__q) send(btn.__q);
+      if (btn && btn.__q) queue(btn.__q);
     });
 
     // Keyboard: Esc closes from anywhere; Tab is trapped inside the open panel.
