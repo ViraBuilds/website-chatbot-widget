@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>website-chatbot-widget — a free FAQ chat widget that never invents an answer</title>
+<meta name="description" content="A free, open-source chat widget for small-business websites. It answers only from your own FAQ text and hands off to Telegram, phone or WhatsApp when it doesn't know.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f766e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#faf7f2; --surface:#ffffff; --ink:#26221d; --ink-strong:#171412;
+    --muted:#6f675c; --line:#e6dfd3; --line-strong:#d8cfbf;
+    --brand:#0f766e; --brand-deep:#0b5d57; --brand-soft:#eefaf7;
+    --gold:#b45309; --gold-soft:#fdf3e7;
+    --code-bg:#211c17; --code-ink:#f3ede4;
+    --radius:14px; --radius-lg:20px;
+    --shadow-sm:0 1px 2px rgba(35,28,20,.06),0 2px 8px rgba(35,28,20,.05);
+    --shadow-md:0 2px 6px rgba(35,28,20,.07),0 12px 32px rgba(35,28,20,.09);
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+    font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  .container{max-width:1080px;margin:0 auto;padding:0 24px}
+  a{color:var(--brand)}
+  a:hover{color:var(--brand-deep)}
+  :focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:4px}
+  .skip{position:absolute;left:-9999px;top:0;background:var(--brand);color:#fff;padding:10px 16px;border-radius:0 0 10px 0;z-index:50}
+  .skip:focus{left:0;color:#fff}
+
+  /* ---------------- header ---------------- */
+  .top{border-bottom:1px solid var(--line);background:rgba(250,247,242,.92);
+    position:sticky;top:0;z-index:40;backdrop-filter:blur(6px)}
+  .top-inner{display:flex;align-items:center;gap:16px;padding:14px 0}
+  .brand{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:14px;
+    font-weight:700;color:var(--ink-strong);text-decoration:none;margin-right:auto}
+  .brand svg{width:22px;height:22px;color:var(--brand)}
+  .top a.navlink{font-size:14.5px;font-weight:550;color:var(--ink);text-decoration:none;
+    padding:6px 10px;border-radius:8px}
+  .top a.navlink:hover{background:var(--brand-soft);color:var(--brand-deep)}
+  @media (max-width:600px){.top a.navlink.hide-sm{display:none}}
+
+  /* ---------------- hero ---------------- */
+  .hero{position:relative;padding:72px 0 84px;overflow:hidden}
+  .hero::before{content:"";position:absolute;inset:0;
+    background-image:radial-gradient(var(--line-strong) 1px,transparent 1px);
+    background-size:22px 22px;opacity:.55;
+    -webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.7),transparent 85%);
+    mask-image:linear-gradient(to bottom,rgba(0,0,0,.7),transparent 85%);pointer-events:none}
+  .hero-grid{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:start}
+  @media (max-width:860px){.hero-grid{grid-template-columns:1fr;gap:40px}.hero{padding:48px 0 60px}}
+  .eyebrow{font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:.09em;
+    text-transform:uppercase;color:var(--gold);margin:0 0 14px}
+  h1{font-family:var(--serif);font-weight:500;font-size:clamp(30px,4.6vw,44px);line-height:1.16;
+    letter-spacing:-.01em;color:var(--ink-strong);margin:0 0 18px}
+  h1 em{font-style:italic;color:var(--brand)}
+  .lede{font-size:17.5px;color:var(--muted);margin:0 0 22px;max-width:56ch}
+  .badge-row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px;padding:0;list-style:none}
+  .badge-row li{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--brand-deep);
+    background:var(--brand-soft);border:1px solid #cfe9e2;border-radius:999px;padding:5px 11px}
+  .cta-row{display:flex;flex-wrap:wrap;gap:12px}
+  .btn{display:inline-flex;align-items:center;gap:8px;border-radius:11px;cursor:pointer;
+    font-family:var(--sans);font-size:15px;font-weight:600;text-decoration:none;
+    padding:12px 20px;border:1px solid transparent}
+  .btn-primary{background:var(--brand);color:#fff}
+  .btn-primary:hover{background:var(--brand-deep);color:#fff}
+  .btn-ghost{background:transparent;color:var(--ink);border-color:var(--line-strong)}
+  .btn-ghost:hover{border-color:var(--brand);color:var(--brand-deep)}
+  .btn svg{width:16px;height:16px}
+
+  .demo-card{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--brand);
+    border-radius:var(--radius-lg);box-shadow:var(--shadow-md);padding:26px 26px 24px}
+  .demo-tag{font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:.09em;
+    text-transform:uppercase;color:var(--brand);margin:0 0 10px}
+  .demo-card h2{font-family:var(--serif);font-weight:500;font-size:24px;line-height:1.25;
+    color:var(--ink-strong);margin:0 0 10px}
+  .demo-card p{margin:0 0 14px;color:var(--muted);font-size:15px}
+  .try-list{display:flex;flex-direction:column;gap:8px;margin:0 0 16px;padding:0;list-style:none}
+  .try-chip{display:flex;align-items:center;gap:10px;width:100%;text-align:left;cursor:pointer;
+    background:var(--brand-soft);border:1px solid #cfe9e2;border-radius:12px;padding:11px 14px;
+    font-family:var(--sans);font-size:14.5px;font-weight:550;color:var(--brand-deep)}
+  .try-chip::before{content:"\2192";font-family:var(--mono);color:var(--brand)}
+  .try-chip:hover{border-color:var(--brand);background:#e2f5ef}
+  .honest-note{background:var(--gold-soft);border:1px solid #efd9b8;border-radius:12px;
+    padding:13px 15px;font-size:14px;color:#7c4a10;margin:0}
+  .honest-note strong{color:#8a4d0b}
+
+  /* ---------------- sections ---------------- */
+  section{padding:64px 0}
+  section+section{border-top:1px solid var(--line)}
+  h2.sec{font-family:var(--serif);font-weight:500;font-size:clamp(26px,3.4vw,34px);
+    line-height:1.2;letter-spacing:-.01em;color:var(--ink-strong);margin:0 0 10px}
+  .sec-sub{color:var(--muted);font-size:16px;max-width:64ch;margin:0 0 34px}
+
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  @media (max-width:860px){.steps{grid-template-columns:1fr}}
+  .step{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-sm);padding:22px}
+  .step-num{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--brand);
+    display:block;margin-bottom:12px}
+  .step h3{font-size:17px;font-weight:650;color:var(--ink-strong);margin:0 0 8px}
+  .step p{margin:0;font-size:14.5px;color:var(--muted)}
+  .what-not{margin-top:28px;background:var(--gold-soft);border:1px solid #efd9b8;
+    border-radius:var(--radius-lg);padding:20px 24px}
+  .what-not h3{margin:0 0 6px;font-size:16px;color:#8a4d0b}
+  .what-not p{margin:0;font-size:14.5px;color:#7c4a10;max-width:72ch}
+
+  /* ---------------- editor ---------------- */
+  .editor-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-md);padding:28px}
+  .field-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:680px){.field-grid{grid-template-columns:1fr}}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .field.span{grid-column:1/-1}
+  .field label,.group-label{font-size:13.5px;font-weight:650;color:var(--ink-strong)}
+  .field .hint{font-size:12.5px;color:var(--muted);margin:0}
+  input[type="text"],input[type="url"],textarea{
+    font-family:var(--sans);font-size:15px;color:var(--ink);background:#fff;
+    border:1px solid var(--line-strong);border-radius:10px;padding:10px 12px;width:100%}
+  textarea{resize:vertical;min-height:44px}
+  input:focus,textarea:focus{outline:2px solid var(--brand);outline-offset:0;border-color:var(--brand)}
+  .err{font-size:12.5px;color:#b3261e;margin:0;display:none}
+  .err.show{display:block}
+  input.invalid,textarea.invalid{border-color:#b3261e}
+
+  .faq-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin:26px 0 4px}
+  .faq-head h3{font-size:16px;font-weight:650;color:var(--ink-strong);margin:0}
+  .faq-head .hint{font-size:12.5px;color:var(--muted)}
+  .faq-list{display:flex;flex-direction:column;gap:12px;margin:14px 0 0;min-width:0}
+  .faq-row{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fcfbf8}
+  .faq-row-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .faq-num{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--brand-deep);
+    background:var(--brand-soft);border:1px solid #cfe9e2;border-radius:7px;padding:3px 8px}
+  .faq-tools{margin-left:auto;display:flex;gap:6px}
+  .icon-btn{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--line-strong);
+    border-radius:8px;background:#fff;color:var(--muted);cursor:pointer;padding:0}
+  .icon-btn:hover{border-color:var(--brand);color:var(--brand-deep);background:var(--brand-soft)}
+  .icon-btn:disabled{opacity:.35;cursor:not-allowed}
+  .icon-btn svg{width:15px;height:15px}
+  .faq-row input,.faq-row textarea{margin-bottom:8px}
+  .faq-row input:last-child{margin-bottom:0}
+  .editor-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .btn-sm{font-size:14px;padding:9px 15px;border-radius:10px}
+  .status{font-size:14px;color:var(--brand-deep);margin:14px 0 0;min-height:1.4em}
+
+  .handoff-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:26px}
+  @media (max-width:680px){.handoff-grid{grid-template-columns:1fr}}
+  .color-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .color-row input[type="color"]{width:46px;height:38px;padding:2px;border:1px solid var(--line-strong);
+    border-radius:9px;background:#fff;cursor:pointer}
+  .color-row input[type="text"]{width:120px;font-family:var(--mono)}
+  .radio-row{display:flex;gap:16px;flex-wrap:wrap}
+  .radio-row label{display:inline-flex;align-items:center;gap:7px;font-size:14.5px;font-weight:500}
+  .radio-row input{accent-color:var(--brand);width:16px;height:16px}
+
+  details.import-box{margin-top:16px;border:1px dashed var(--line-strong);border-radius:12px;
+    padding:12px 16px;background:#fcfbf8}
+  details.import-box summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--ink-strong)}
+  .import-body{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+  .import-body textarea{font-family:var(--mono);font-size:12.5px;min-height:110px}
+  .import-errors{font-size:13.5px;color:#b3261e;background:#fdf2f1;border:1px solid #f3c2bd;
+    border-radius:10px;padding:10px 12px;margin:0;white-space:pre-line;display:none}
+  .import-errors.show{display:block}
+  .file-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+
+  /* ---------------- embed ---------------- */
+  .code-card{background:var(--code-bg);border-radius:var(--radius-lg);box-shadow:var(--shadow-md);overflow:hidden}
+  .code-head{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid #3a332b}
+  .code-title{font-family:var(--mono);font-size:12.5px;color:#c9bfae;margin-right:auto}
+  .copy-btn{display:inline-flex;align-items:center;gap:7px;font-family:var(--sans);font-size:13.5px;
+    font-weight:600;color:#f3ede4;background:#3a332b;border:1px solid #55493a;border-radius:9px;
+    padding:7px 13px;cursor:pointer}
+  .copy-btn:hover{background:#4a4133}
+  .copy-btn.copied{background:#1f5148;border-color:#2c6e60;color:#bdf0e5}
+  .copy-btn svg{width:14px;height:14px}
+  pre{margin:0;padding:18px;overflow-x:auto}
+  code{font-family:var(--mono);font-size:12.5px;line-height:1.6;color:var(--code-ink);
+    white-space:pre;display:block;min-width:max-content}
+  .embed-note{font-size:14px;color:var(--muted);margin:16px 0 0;max-width:70ch}
+
+  /* ---------------- footer ---------------- */
+  footer{border-top:1px solid var(--line);padding:34px 0 44px;color:var(--muted);font-size:13.5px}
+  footer .container{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:baseline}
+  footer p{margin:0;max-width:62ch}
+  footer a{color:var(--brand-deep)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="container top-inner">
+    <a class="brand" href="#top" aria-label="website-chatbot-widget home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+      website-chatbot-widget
+    </a>
+    <a class="navlink hide-sm" href="#how">How it works</a>
+    <a class="navlink" href="#editor">Editor</a>
+    <a class="navlink" href="#embed">Embed</a>
+    <a class="navlink hide-sm" href="https://github.com/ViraBuilds/website-chatbot-widget" target="_blank" rel="noopener noreferrer">GitHub</a>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- (a) Hero + live demo -->
+  <section class="hero" id="top">
+    <div class="container hero-grid">
+      <div>
+        <p class="eyebrow">Free &middot; open source &middot; MIT licensed</p>
+        <h1>A chat widget that answers <em>only</em> from your FAQ &mdash; and admits it when it can&rsquo;t.</h1>
+        <p class="lede">Live-chat starter plans charge small businesses a monthly fee to answer the same
+          handful of questions. This widget does that one job honestly: you write the FAQs once, it answers
+          visitors from them, and the moment it&rsquo;s unsure it says &ldquo;I don&rsquo;t know&rdquo; and offers your Telegram,
+          phone or WhatsApp. It never improvises an answer on your behalf.</p>
+        <ul class="badge-row">
+          <li>No account</li>
+          <li>No API key</li>
+          <li>Nothing leaves the browser</li>
+          <li>One script tag</li>
+        </ul>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#editor">Build your widget</a>
+          <a class="btn btn-ghost" href="#how">How it works</a>
+        </div>
+      </div>
+
+      <aside class="demo-card" aria-label="Live demo">
+        <p class="demo-tag">Live demo &mdash; no sign-up</p>
+        <h2>&ldquo;Fade &amp; Co. Barbers&rdquo; is fictional. The widget is not.</h2>
+        <p>The chat button in the corner of this page is the real widget, running with a sample FAQ for a
+          fictional barbershop. Click it and ask something &mdash; or tap a question here:</p>
+        <ul class="try-list">
+          <li><button type="button" class="try-chip" data-demo-q="When are you open?">When are you open?</button></li>
+          <li><button type="button" class="try-chip" data-demo-q="How much is a skin fade?">How much is a skin fade?</button></li>
+          <li><button type="button" class="try-chip" data-demo-q="Do I need an appointment?">Do I need an appointment?</button></li>
+          <li><button type="button" class="try-chip" data-demo-q="Where can I park?">Where can I park?</button></li>
+        </ul>
+        <p class="honest-note"><strong>Try to trip it up:</strong> ask it &ldquo;What&rsquo;s the weather?&rdquo; or
+          &ldquo;Do you sell gift cards for dogs?&rdquo; &mdash; it will tell you it doesn&rsquo;t know and offer the
+          shop&rsquo;s phone number instead of guessing.</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section id="how">
+    <div class="container">
+      <p class="eyebrow">How it works</p>
+      <h2 class="sec">Three steps, one script tag</h2>
+      <p class="sec-sub">No build step, no dependency, no account. The configuration travels inside the tag itself.</p>
+      <div class="steps">
+        <div class="step">
+          <span class="step-num">01</span>
+          <h3>Write your FAQs once</h3>
+          <p>Use the editor below or any JSON. Eight to ten honest question/answer pairs cover what customers
+            actually ask: opening hours, prices, booking, parking, products.</p>
+        </div>
+        <div class="step">
+          <span class="step-num">02</span>
+          <h3>Paste one script tag</h3>
+          <p>Copy the generated tag into your site just before <code>&lt;/body&gt;</code>. It loads widget.js,
+            renders a chat button, and answers strictly from your FAQ list &mdash; entirely in the visitor&rsquo;s browser.</p>
+        </div>
+        <div class="step">
+          <span class="step-num">03</span>
+          <h3>The widget answers; you handle the rest</h3>
+          <p>Visitors get instant FAQ answers. When the widget isn&rsquo;t confident, it says so and offers your
+            Telegram, phone or WhatsApp &mdash; so nothing gets invented for your business.</p>
+        </div>
+      </div>
+      <div class="what-not">
+        <h3>What it is not</h3>
+        <p>It is a careful keyword matcher, not an AI brain. It won&rsquo;t chit-chat its way through questions you
+          didn&rsquo;t configure, and it will never invent a price, a time or a policy. That restraint is the feature:
+          the answers on your site stay yours. (There is an optional AI mode via a small Cloudflare Worker if you
+          want looser phrasing &mdash; still restricted to your FAQ text. See the README.)</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- (b) Setup editor -->
+  <section id="editor">
+    <div class="container">
+      <p class="eyebrow">Setup editor</p>
+      <h2 class="sec">Build your widget</h2>
+      <p class="sec-sub">Everything you type here updates the demo widget in the corner and the embed snippet below.
+        Your draft is saved in this browser&rsquo;s localStorage only &mdash; nothing is uploaded anywhere.</p>
+
+      <div class="editor-card">
+        <div class="field-grid">
+          <div class="field">
+            <label for="businessName">Business name</label>
+            <input type="text" id="businessName" placeholder="e.g. Fade &amp; Co. Barbers">
+          </div>
+          <div class="field">
+            <label for="workerUrl">AI worker URL (optional)</label>
+            <input type="text" id="workerUrl" placeholder="https://your-worker.workers.dev" inputmode="url">
+            <p class="hint">Leave empty for fully local matching. Must start with https://.</p>
+            <p class="err" id="err-workerUrl">The worker URL must start with https:// (or be left empty).</p>
+          </div>
+          <div class="field span">
+            <label for="greeting">Greeting message</label>
+            <textarea id="greeting" rows="2" placeholder="The first message visitors see when they open the chat"></textarea>
+          </div>
+        </div>
+
+        <div class="faq-head">
+          <h3>FAQ question &amp; answer pairs</h3>
+          <span class="hint">The widget answers only from these. Aim for 8&ndash;10 pairs covering what customers really ask.</span>
+        </div>
+        <div class="faq-list" id="faqList"></div>
+        <div class="editor-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="addFaq">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add pair
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="loadSample">Load sample data</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="resetAll">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            Reset
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="exportJson">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export JSON
+          </button>
+        </div>
+
+        <details class="import-box">
+          <summary>Import JSON (file or paste)</summary>
+          <div class="import-body">
+            <div class="file-row">
+              <label for="importFile">Choose a file</label>
+              <input type="file" id="importFile" accept=".json,application/json">
+            </div>
+            <div class="field">
+              <label for="importText">or paste config JSON</label>
+              <textarea id="importText" rows="4" placeholder='{"businessName":"\u2026","faqs":[{"q":"\u2026","a":"\u2026"}]}'></textarea>
+            </div>
+            <div>
+              <button type="button" class="btn btn-primary btn-sm" id="importBtn">Import</button>
+            </div>
+            <p class="import-errors" id="importErrors" role="alert"></p>
+          </div>
+        </details>
+
+        <div class="handoff-grid">
+          <div class="field">
+            <label for="telegram">Telegram username</label>
+            <input type="text" id="telegram" placeholder="fadeco_barbers" autocapitalize="off" spellcheck="false">
+            <p class="hint">Username only &mdash; no @, no links. Letters, digits, underscore.</p>
+            <p class="err" id="err-telegram">Telegram usernames are 4&ndash;32 letters, digits or underscores, starting with a letter.</p>
+          </div>
+          <div class="field">
+            <label for="phone">Phone number (call button)</label>
+            <input type="text" id="phone" placeholder="+44 20 7946 0018" inputmode="tel">
+            <p class="hint">Digits with country code. Raw URLs are rejected.</p>
+            <p class="err" id="err-phone">Use digits with the country code, e.g. +44 20 7946 0018.</p>
+          </div>
+          <div class="field">
+            <label for="whatsapp">WhatsApp number</label>
+            <input type="text" id="whatsapp" placeholder="+44 7700 900123" inputmode="tel">
+            <p class="hint">Full international number, digits with country code.</p>
+            <p class="err" id="err-whatsapp">WhatsApp needs the full international number, e.g. +44 7700 900123.</p>
+          </div>
+        </div>
+
+        <div class="field-grid" style="margin-top:26px">
+          <div class="field">
+            <span class="group-label" id="accentLabel">Accent colour</span>
+            <div class="color-row">
+              <input type="color" id="accentPicker" value="#0f766e" aria-labelledby="accentLabel">
+              <input type="text" id="accentHex" value="#0f766e" aria-label="Accent colour hex value" spellcheck="false">
+            </div>
+            <p class="err" id="err-accent">Use a hex colour like #0f766e or #4f46e5.</p>
+          </div>
+          <div class="field">
+            <span class="group-label" id="posLabel">Widget position</span>
+            <fieldset style="border:0;margin:0;padding:0" aria-labelledby="posLabel">
+              <legend style="position:absolute;left:-9999px">Widget position</legend>
+              <div class="radio-row">
+                <label><input type="radio" name="position" value="bottom-right" checked> Bottom right</label>
+                <label><input type="radio" name="position" value="bottom-left"> Bottom left</label>
+              </div>
+            </fieldset>
+          </div>
+        </div>
+
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- (c) Embed snippet -->
+  <section id="embed">
+    <div class="container">
+      <p class="eyebrow">Embed</p>
+      <h2 class="sec">One tag, done</h2>
+      <p class="sec-sub">Paste this just before <code>&lt;/body&gt;</code> on your site. The whole configuration &mdash;
+        business name, FAQs, hand-off links, colours &mdash; lives inside the tag. To change it later, edit above and
+        paste the new tag over the old one.</p>
+      <div class="code-card">
+        <div class="code-head">
+          <span class="code-title">index.html &mdash; before &lt;/body&gt;</span>
+          <button type="button" class="copy-btn" id="copySnippet" aria-describedby="copyHint">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span class="label">Copy snippet</span>
+          </button>
+          <span id="copyHint" hidden>Copies the script tag to the clipboard</span>
+        </div>
+        <pre><code id="snippetCode" aria-label="Generated embed script tag"></code></pre>
+      </div>
+      <p class="embed-note">Self-hosting? Replace the <code>src</code> with your own copy of
+        <code>widget.js</code> &mdash; the demo page you are reading is a template you can copy too.
+        Special characters (<code>&amp;</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&#39;</code>) are already
+        HTML-escaped inside the attribute, so the tag is safe to paste as-is.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container">
+    <p><strong>website-chatbot-widget</strong> &mdash; MIT licensed, built by ViraBuilds. This page sets no cookies
+      and sends nothing anywhere: your draft lives in localStorage, and the demo chat never leaves your browser.</p>
+    <p><a href="https://virabuilds.github.io/website-chatbot-widget/" target="_blank" rel="noopener noreferrer">Live demo</a>
+      &middot; <a href="https://github.com/ViraBuilds/website-chatbot-widget" target="_blank" rel="noopener noreferrer">GitHub repo</a>
+      &middot; <a href="LICENSE">MIT License</a></p>
+  </div>
+</footer>
+
+<noscript><p style="text-align:center;padding:20px">The setup editor needs JavaScript. The widget itself also requires JavaScript when embedded.</p></noscript>
+
+<script src="./widget.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ------------------------- sample + storage ------------------------- */
+
+  var SAMPLE = {
+    businessName: 'Fade & Co. Barbers',
+    greeting: "Hi! I'm the FAQ assistant for Fade & Co. Barbers. Ask me about opening hours, prices, booking or parking — I answer only from the shop's FAQ, and if I don't know, I'll point you to a human.",
+    faqs: [
+      { q: 'What are your opening hours?', a: "We're open Monday to Friday from 9:00 to 18:00 and Saturday from 9:00 to 16:00. We're closed on Sundays. The last cut starts 30 minutes before closing time." },
+      { q: 'How much does a haircut cost?', a: "Here's our price list: a classic cut is £18, a skin fade is £22, a beard trim is £10, and the cut + beard combo is £25. Kids under 12 get the classic cut for £14." },
+      { q: 'Do I need an appointment, or can I walk in?', a: 'Walk-ins are always welcome, and most people drop in without booking. Saturday afternoons get busy, so booking ahead is the safest way to skip the queue.' },
+      { q: 'How do I book an appointment?', a: "You can book by phone during opening hours, or message us on WhatsApp or Telegram and we'll confirm a slot. We don't take bookings by email." },
+      { q: 'Is there parking nearby?', a: "Yes — there's a public car park on Miller Street, about a two-minute walk from the shop, and free street parking on Harbour Lane after 18:00." },
+      { q: 'Where are you located?', a: "Our address is 12 Harbour Lane, Stokes Croft, Bristol, BS1 4QP. We're the shop with the red-and-white pole between the bakery and the bookshop." },
+      { q: "Do you cut kids' hair?", a: 'Yes — kids under 12 get the classic cut for £14, and we keep a booster seat and a box of toys by the mirror. Children must be accompanied by an adult.' },
+      { q: 'Do you sell beard oil and other products?', a: 'Yes. We stock beard oil, styling clay, sea-salt spray and combs at the counter, from £6. Your barber will recommend one that suits your hair.' },
+      { q: 'Do you offer student discounts?', a: "Students get 15% off on weekdays before 12:00 with a valid student card. The discount doesn't stack with the combo price." },
+      { q: 'What payment methods do you accept?', a: "Cash, debit and credit cards, and contactless including Apple Pay and Google Pay. We don't accept cheques." }
+    ],
+    telegram: 'fadeco_barbers',
+    phone: '+44 20 7946 0018',
+    whatsapp: '+44 7700 900123',
+    accentColor: '#0f766e',
+    position: 'bottom-right',
+    workerUrl: ''
+  };
+
+  var BLANK = {
+    businessName: '', greeting: '', faqs: [],
+    telegram: '', phone: '', whatsapp: '',
+    accentColor: '#4f46e5', position: 'bottom-right', workerUrl: ''
+  };
+
+  var LS_KEY = 'website-chatbot-widget:draft:v1';
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  /* --------------------------- validation ---------------------------- */
+
+  var TG_RE = /^[A-Za-z][A-Za-z0-9_]{3,31}$/;
+  var PHONE_RE = /^\+?[0-9\s().-]{6,24}$/;
+  var WA_RE = /^\+?[0-9\s-]{6,24}$/;
+  var HEX_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+
+  function strOk(v, max) {
+    return typeof v === 'string' && v.trim().length <= max;
+  }
+
+  /**
+   * Validates an imported/saved config. Returns
+   * { ok:true, config } or { ok:false, errors:[strings] }.
+   */
+  function validateConfig(raw) {
+    var errors = [];
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return { ok: false, errors: ['The config must be a JSON object like {"businessName":"…","faqs":[{"q":"…","a":"…"}]}.'] };
+    }
+    var out = {};
+    if (raw.businessName === undefined || raw.businessName === '') {
+      out.businessName = '';
+    } else if (strOk(raw.businessName, 80)) {
+      out.businessName = raw.businessName.trim();
+    } else {
+      errors.push('businessName must be a string of at most 80 characters.');
+    }
+    if (raw.greeting === undefined || raw.greeting === '') {
+      out.greeting = '';
+    } else if (strOk(raw.greeting, 300)) {
+      out.greeting = raw.greeting.trim();
+    } else {
+      errors.push('greeting must be a string of at most 300 characters.');
+    }
+    if (!Array.isArray(raw.faqs)) {
+      errors.push('faqs must be a list of {"q":"…","a":"…"} pairs.');
+    } else {
+      out.faqs = [];
+      for (var i = 0; i < raw.faqs.length; i++) {
+        var f = raw.faqs[i];
+        if (!f || typeof f !== 'object' || Array.isArray(f) ||
+            typeof f.q !== 'string' || typeof f.a !== 'string' || !f.q.trim() || !f.a.trim()) {
+          errors.push('FAQ #' + (i + 1) + ': both "q" and "a" must be non-empty strings.');
+          continue;
+        }
+        if (f.q.length > 200) errors.push('FAQ #' + (i + 1) + ': the question is longer than 200 characters.');
+        if (f.a.length > 1500) errors.push('FAQ #' + (i + 1) + ': the answer is longer than 1500 characters.');
+        out.faqs.push({ q: f.q.trim(), a: f.a.trim() });
+      }
+    }
+    out.telegram = '';
+    if (raw.telegram !== undefined && raw.telegram !== '') {
+      if (typeof raw.telegram === 'string' && TG_RE.test(raw.telegram.trim().replace(/^@+/, ''))) {
+        out.telegram = raw.telegram.trim().replace(/^@+/, '');
+      } else {
+        errors.push('telegram must be a username of 4–32 letters, digits or underscores (no links, no @).');
+      }
+    }
+    out.phone = '';
+    if (raw.phone !== undefined && raw.phone !== '') {
+      var p = String(raw.phone).trim();
+      var digits = p.replace(/\D/g, '');
+      if (typeof raw.phone === 'string' && PHONE_RE.test(p) && digits.length >= 7 && digits.length <= 15) {
+        out.phone = p;
+      } else {
+        errors.push('phone must contain 7–15 digits (with country code), e.g. +44 20 7946 0018.');
+      }
+    }
+    out.whatsapp = '';
+    if (raw.whatsapp !== undefined && raw.whatsapp !== '') {
+      var w = String(raw.whatsapp).trim();
+      var wd = w.replace(/\D/g, '');
+      if (typeof raw.whatsapp === 'string' && WA_RE.test(w) && wd.length >= 8 && wd.length <= 15 && wd[0] !== '0') {
+        out.whatsapp = w;
+      } else {
+        errors.push('whatsapp must be a full international number (8–15 digits, no leading zero), e.g. +44 7700 900123.');
+      }
+    }
+    if (raw.accentColor === undefined || raw.accentColor === '') {
+      out.accentColor = '#4f46e5';
+    } else if (typeof raw.accentColor === 'string' && HEX_RE.test(raw.accentColor.trim())) {
+      out.accentColor = raw.accentColor.trim();
+    } else {
+      errors.push('accentColor must be a hex colour like #0f766e or #4f46e5.');
+    }
+    if (raw.position === undefined || raw.position === '') {
+      out.position = 'bottom-right';
+    } else if (raw.position === 'bottom-right' || raw.position === 'bottom-left') {
+      out.position = raw.position;
+    } else {
+      errors.push('position must be "bottom-right" or "bottom-left".');
+    }
+    if (raw.workerUrl === undefined || raw.workerUrl === '') {
+      out.workerUrl = '';
+    } else if (typeof raw.workerUrl === 'string' && /^https:\/\/\S+$/i.test(raw.workerUrl.trim())) {
+      out.workerUrl = raw.workerUrl.trim();
+    } else {
+      errors.push('workerUrl must start with https:// (or be left empty).');
+    }
+    if (errors.length) return { ok: false, errors: errors };
+    return { ok: true, config: out };
+  }
+
+  /* ------------------------------ state ------------------------------ */
+
+  var model = clone(SAMPLE);
+  var savedNote = '';
+  try {
+    var saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+    if (saved && typeof saved === 'object') {
+      var checked = validateConfig(saved);
+      if (checked.ok) {
+        model = checked.config;
+        savedNote = 'Loaded your saved draft from this browser.';
+      } else {
+        localStorage.removeItem(LS_KEY);
+      }
+    }
+  } catch (e) { /* first visit or blocked storage — use the sample */ }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var els = {
+    businessName: $('businessName'), greeting: $('greeting'), workerUrl: $('workerUrl'),
+    telegram: $('telegram'), phone: $('phone'), whatsapp: $('whatsapp'),
+    accentPicker: $('accentPicker'), accentHex: $('accentHex'),
+    faqList: $('faqList'), status: $('status'), snippet: $('snippetCode'),
+    importErrors: $('importErrors')
+  };
+
+  function modelToConfig() {
+    return {
+      businessName: model.businessName.trim(),
+      greeting: model.greeting.trim(),
+      faqs: model.faqs
+        .filter(function (f) { return f.q.trim() && f.a.trim(); })
+        .map(function (f) { return { q: f.q.trim(), a: f.a.trim() }; }),
+      telegram: model.telegram.trim(),
+      phone: model.phone.trim(),
+      whatsapp: model.whatsapp.trim(),
+      accentColor: model.accentColor,
+      position: model.position,
+      workerUrl: model.workerUrl.trim()
+    };
+  }
+
+  function say(msg) { els.status.textContent = msg; }
+
+  /* --------------------- snippet generation + copy -------------------- */
+
+  function attrEscape(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#39;');
+  }
+
+  function buildSnippet(cfg) {
+    var json = JSON.stringify(cfg);
+    return '<script src="https://virabuilds.github.io/website-chatbot-widget/widget.js" data-config=\'' +
+      attrEscape(json) + '\'><\/script>';
+  }
+
+  function renderSnippet() {
+    els.snippet.textContent = buildSnippet(modelToConfig());
+  }
+
+  $('copySnippet').addEventListener('click', function () {
+    var btn = $('copySnippet');
+    var label = btn.querySelector('.label');
+    var text = els.snippet.textContent;
+    function done(ok) {
+      btn.classList.toggle('copied', ok);
+      label.textContent = ok ? 'Copied!' : 'Press Ctrl+C';
+      say(ok ? 'Snippet copied to your clipboard — paste it before </body>.' : 'Copy failed — select the code and copy manually.');
+      setTimeout(function () {
+        btn.classList.remove('copied');
+        label.textContent = 'Copy snippet';
+      }, 1800);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { fallbackCopy(text, done); });
+    } else {
+      fallbackCopy(text, done);
+    }
+  });
+
+  function fallbackCopy(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    done(ok);
+  }
+
+  /* --------------------------- FAQ editor ---------------------------- */
+
+  var SVG_UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>';
+  var SVG_DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+  var SVG_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>';
+
+  function iconButton(svg, label, title) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'icon-btn';
+    b.setAttribute('aria-label', label);
+    b.title = title || label;
+    b.innerHTML = svg; // constant markup only
+    return b;
+  }
+
+  function renderFaqs() {
+    var list = els.faqList;
+    list.textContent = '';
+    model.faqs.forEach(function (f, i) {
+      var row = document.createElement('div');
+      row.className = 'faq-row';
+
+      var top = document.createElement('div');
+      top.className = 'faq-row-top';
+      var num = document.createElement('span');
+      num.className = 'faq-num';
+      num.textContent = String(i + 1);
+      top.appendChild(num);
+
+      var tools = document.createElement('div');
+      tools.className = 'faq-tools';
+      var up = iconButton(SVG_UP, 'Move FAQ ' + (i + 1) + ' up', 'Move up');
+      var down = iconButton(SVG_DOWN, 'Move FAQ ' + (i + 1) + ' down', 'Move down');
+      var del = iconButton(SVG_TRASH, 'Delete FAQ ' + (i + 1), 'Delete');
+      up.disabled = i === 0;
+      down.disabled = i === model.faqs.length - 1;
+      up.addEventListener('click', function () { moveFaq(i, -1); });
+      down.addEventListener('click', function () { moveFaq(i, 1); });
+      del.addEventListener('click', function () { deleteFaq(i); });
+      tools.appendChild(up); tools.appendChild(down); tools.appendChild(del);
+      top.appendChild(tools);
+      row.appendChild(top);
+
+      var q = document.createElement('input');
+      q.type = 'text';
+      q.value = f.q;
+      q.placeholder = 'Question, e.g. What are your opening hours?';
+      q.setAttribute('aria-label', 'FAQ ' + (i + 1) + ' question');
+      q.addEventListener('input', function () {
+        model.faqs[i].q = q.value;
+        onModelChanged(false);
+      });
+
+      var a = document.createElement('textarea');
+      a.rows = 2;
+      a.value = f.a;
+      a.placeholder = 'Answer — exactly what a customer should hear.';
+      a.setAttribute('aria-label', 'FAQ ' + (i + 1) + ' answer');
+      a.addEventListener('input', function () {
+        autosize(a);
+        model.faqs[i].a = a.value;
+        onModelChanged(false);
+      });
+
+      row.appendChild(q);
+      row.appendChild(a);
+      list.appendChild(row);
+      autosize(a);
+    });
+  }
+
+  function autosize(ta) {
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(220, Math.max(44, ta.scrollHeight)) + 'px';
+  }
+
+  function moveFaq(i, dir) {
+    var j = i + dir;
+    if (j < 0 || j >= model.faqs.length) return;
+    var tmp = model.faqs[i];
+    model.faqs[i] = model.faqs[j];
+    model.faqs[j] = tmp;
+    renderFaqs();
+    onModelChanged(true);
+  }
+
+  function deleteFaq(i) {
+    model.faqs.splice(i, 1);
+    renderFaqs();
+    onModelChanged(true);
+    say('FAQ #' + (i + 1) + ' deleted.');
+  }
+
+  $('addFaq').addEventListener('click', function () {
+    model.faqs.push({ q: '', a: '' });
+    renderFaqs();
+    onModelChanged(true);
+    var inputs = els.faqList.querySelectorAll('input');
+    if (inputs.length) inputs[inputs.length - 1].focus();
+  });
+
+  /* ------------------------- field bindings -------------------------- */
+
+  function bindText(id, key) {
+    $(id).addEventListener('input', function () {
+      model[key] = $(id).value;
+      onModelChanged(false);
+    });
+  }
+
+  bindText('businessName', 'businessName');
+  bindText('greeting', 'greeting');
+  bindText('workerUrl', 'workerUrl');
+  bindText('telegram', 'telegram');
+  bindText('phone', 'phone');
+  bindText('whatsapp', 'whatsapp');
+
+  var VALIDATORS = {
+    telegram: function (v) { return v.trim() === '' || TG_RE.test(v.trim().replace(/^@+/, '')); },
+    phone: function (v) {
+      var t = v.trim();
+      if (!t) return true;
+      var d = t.replace(/\D/g, '');
+      return PHONE_RE.test(t) && d.length >= 7 && d.length <= 15;
+    },
+    whatsapp: function (v) {
+      var t = v.trim();
+      if (!t) return true;
+      var d = t.replace(/\D/g, '');
+      return WA_RE.test(t) && d.length >= 8 && d.length <= 15 && d[0] !== '0';
+    },
+    workerUrl: function (v) { return v.trim() === '' || /^https:\/\/\S+$/i.test(v.trim()); },
+    accentHex: function (v) { return HEX_RE.test(v.trim()); }
+  };
+
+  function checkField(id, key) {
+    var input = $(id);
+    var err = $('err-' + id);
+    var ok = VALIDATORS[id] ? VALIDATORS[id](input.value) : true;
+    input.classList.toggle('invalid', !ok);
+    if (err) err.classList.toggle('show', !ok);
+    return ok;
+  }
+
+  ['telegram', 'phone', 'whatsapp', 'workerUrl', 'accentHex'].forEach(function (id) {
+    $(id).addEventListener('change', function () { checkField(id); });
+    $(id).addEventListener('blur', function () { checkField(id); });
+  });
+
+  $('accentPicker').addEventListener('input', function () {
+    model.accentColor = $('accentPicker').value;
+    $('accentHex').value = model.accentColor;
+    $('err-accent').classList.remove('show');
+    $('accentHex').classList.remove('invalid');
+    onModelChanged(false);
+  });
+
+  $('accentHex').addEventListener('input', function () {
+    var v = $('accentHex').value.trim();
+    model.accentColor = v;
+    onModelChanged(false);
+  });
+
+  document.querySelectorAll('input[name="position"]').forEach(function (radio) {
+    radio.addEventListener('change', function () {
+      if (radio.checked) {
+        model.position = radio.value;
+        onModelChanged(true);
+      }
+    });
+  });
+
+  /* --------------------------- live sync ----------------------------- */
+
+  var debounceTimer = null;
+
+  function syncWidget() {
+    if (window.FAQWidget) window.FAQWidget.update(modelToConfig());
+  }
+
+  function saveDraft() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(modelToConfig()));
+    } catch (e) { /* storage unavailable — editing still works */ }
+  }
+
+  function onModelChanged(structural) {
+    renderSnippet();
+    if (debounceTimer) clearTimeout(debounceTimer);
+    if (structural) {
+      syncWidget();
+      saveDraft();
+      return;
+    }
+    debounceTimer = setTimeout(function () {
+      syncWidget();
+      saveDraft();
+    }, 220);
+  }
+
+  /* --------------------- top-level actions --------------------------- */
+
+  function renderAll() {
+    els.businessName.value = model.businessName;
+    els.greeting.value = model.greeting;
+    els.workerUrl.value = model.workerUrl;
+    els.telegram.value = model.telegram;
+    els.phone.value = model.phone;
+    els.whatsapp.value = model.whatsapp;
+    els.accentPicker.value = HEX_RE.test(model.accentColor) ? model.accentColor : '#4f46e5';
+    els.accentHex.value = model.accentColor;
+    document.querySelectorAll('input[name="position"]').forEach(function (r) {
+      r.checked = r.value === model.position;
+    });
+    renderFaqs();
+    renderSnippet();
+    syncWidget();
+    saveDraft();
+  }
+
+  $('loadSample').addEventListener('click', function () {
+    model = clone(SAMPLE);
+    renderAll();
+    say('Sample data for Fade & Co. Barbers loaded — try the chat button in the corner.');
+  });
+
+  $('resetAll').addEventListener('click', function () {
+    model = clone(BLANK);
+    try { localStorage.removeItem(LS_KEY); } catch (e) { /* ignore */ }
+    renderAll();
+    say('Cleared. The editor is blank and your saved draft was removed from this browser.');
+  });
+
+  $('exportJson').addEventListener('click', function () {
+    var data = JSON.stringify(modelToConfig(), null, 2);
+    var blob = new Blob([data], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'website-chatbot-widget-config.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    say('Config exported as website-chatbot-widget-config.json.');
+  });
+
+  /* ----------------------------- import ------------------------------ */
+
+  function showImportErrors(errors) {
+    var box = els.importErrors;
+    box.textContent = errors.length === 1
+      ? errors[0]
+      : 'A few things need fixing:\n\u2022 ' + errors.join('\n\u2022 ');
+    box.classList.add('show');
+  }
+
+  function importFromText(text, sourceLabel) {
+    var parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch (e) {
+      showImportErrors(['That doesn\u2019t look like valid JSON: ' + e.message + '.']);
+      return;
+    }
+    var checked = validateConfig(parsed);
+    if (!checked.ok) {
+      showImportErrors(checked.errors);
+      return;
+    }
+    model = checked.config;
+    renderAll();
+    els.importErrors.classList.remove('show');
+    els.importErrors.textContent = '';
+    say('Imported ' + model.faqs.length + ' FAQ pair' + (model.faqs.length === 1 ? '' : 's') +
+      ' for ' + (model.businessName || 'an unnamed business') + (sourceLabel ? ' from ' + sourceLabel : '') + '.');
+  }
+
+  $('importBtn').addEventListener('click', function () {
+    var text = $('importText').value.trim();
+    if (!text) {
+      showImportErrors(['Paste your config JSON into the box first (or choose a file above).']);
+      return;
+    }
+    importFromText(text, 'the pasted JSON');
+  });
+
+  $('importFile').addEventListener('change', function () {
+    var file = this.files && this.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      importFromText(String(reader.result), file.name);
+    };
+    reader.onerror = function () {
+      showImportErrors(['The file could not be read. Is it a plain .json text file?']);
+    };
+    reader.readAsText(file);
+    this.value = '';
+  });
+
+  /* -------------------- demo chips + widget init --------------------- */
+
+  document.querySelectorAll('[data-demo-q]').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      if (!window.FAQWidget) return;
+      window.FAQWidget.open();
+      window.FAQWidget.send(chip.getAttribute('data-demo-q'));
+    });
+  });
+
+  function boot() {
+    renderAll();
+    if (window.FAQWidget) window.FAQWidget.init(modelToConfig());
+    say(savedNote || 'Sample data for Fade & Co. Barbers is loaded — edit anything, the widget updates live.');
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+# Dependencies (none are required to run this project, but ignore them if
+# you add tooling such as wrangler locally)
+node_modules/
+
+# Cloudflare Wrangler local state and secrets
+.wrangler/
+.dev.vars
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-error.log*
+
+# OS junk
+.DS_Store
+.DS_Store?
+Thumbs.db
+desktop.ini
+
+# Editor folders
+.idea/
+.vscode/
+*.swp
+*.swo
